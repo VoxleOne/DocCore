@@ -1,1 +1,213 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>DocCore Vault</title>
 
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #1e1e1e;
+            color: #ddd;
+        }
+    
+        header {
+            padding: 18px;
+            background: #292929;
+            font-size: 22px;
+            font-weight: bold;
+        }
+    
+        .container {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            height: calc(100vh - 60px);
+        }
+    
+        aside {
+            background: #252525;
+            padding: 20px;
+            overflow-y: auto;
+        }
+    
+        main {
+            padding: 30px;
+            overflow-y: auto;
+        }
+    
+        input, select, button {
+            padding: 10px;
+            margin: 5px 0;
+            width: 100%;
+            box-sizing: border-box;
+        }
+    
+        button {
+            background: #7357d9;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+    
+        button:hover {
+            background: #886ce8;
+        }
+    
+        .document {
+            padding: 12px;
+            border-bottom: 1px solid #444;
+            cursor: pointer;
+        }
+    
+        .document:hover {
+            background: #383838;
+        }
+    
+        .muted {
+            color: #999;
+            font-size: 12px;
+        }
+    
+        pre {
+            white-space: pre-wrap;
+            background: #292929;
+            padding: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>DocCore</header>
+
+<div class="container">
+
+    <aside>
+    
+        <h3>Vault Explorer</h3>
+    
+        <input
+            id="tenant"
+            placeholder="Tenant UUID"
+        >
+    
+        <input
+            id="search"
+            placeholder="Search documents"
+        >
+    
+        <button onclick="loadDocuments()">
+            Search
+        </button>
+    
+        <div id="documentList"></div>
+    
+    </aside>
+    
+    <main>
+    
+        <h2 id="title">Welcome to DocCore</h2>
+    
+        <div id="details">
+            Select a document to explore.
+        </div>
+    
+    </main>
+
+</div>
+
+<script>
+
+function headers() {
+    return {
+        "Content-Type": "application/json",
+        "X-Tenant-ID": document.getElementById("tenant").value
+    };
+}
+
+async function loadDocuments() {
+
+    const search = document.getElementById("search").value;
+    
+    const response = await fetch("/api/v1/query", {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({
+            search: search,
+            limit: 100
+        })
+    });
+    
+    if (!response.ok) {
+        alert("Unable to retrieve documents");
+        return;
+    }
+    
+    const documents = await response.json();
+    
+    const list = document.getElementById("documentList");
+    
+    list.innerHTML = "";
+    
+    documents.forEach(doc => {
+    
+        const item = document.createElement("div");
+    
+        item.className = "document";
+    
+        const heading = document.createElement("strong");
+        heading.textContent = doc.title || doc.business_key || doc.type;
+    
+        const metadata = document.createElement("div");
+        metadata.className = "muted";
+        metadata.textContent = doc.type + " · v" + doc.version;
+    
+        item.append(heading, metadata);
+    
+        item.onclick = () => openDocument(doc.id);
+    
+        list.appendChild(item);
+    });
+}
+
+async function openDocument(id) {
+
+    const response = await fetch(
+        "/api/v1/documents/" + id,
+        { headers: headers() }
+    );
+    
+    if (!response.ok) {
+        alert("Unable to open document");
+        return;
+    }
+    
+    const doc = await response.json();
+    
+    document.getElementById("title").textContent =
+        doc.title || doc.type;
+    
+    const details = document.getElementById("details");
+    
+    details.innerHTML = "";
+    
+    const metadata = document.createElement("pre");
+    metadata.textContent = JSON.stringify({
+        id: doc.id,
+        type: doc.type,
+        business_key: doc.business_key,
+        status: doc.status,
+        version: doc.version,
+        data: doc.data
+    }, null, 2);
+    
+    const markdown = document.createElement("pre");
+    markdown.textContent = doc.markdown;
+    
+    details.append(metadata, markdown);
+}
+
+</script>
+
+</body>
+</html>
