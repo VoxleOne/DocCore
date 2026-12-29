@@ -269,6 +269,59 @@ class RelationshipRecord(Base):
         )
     )
 
+class DocumentLinkRecord(Base):
+
+    __tablename__ = "document_links"
+    
+    id: Mapped[object] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid4
+    )
+    
+    tenant_id: Mapped[object] = mapped_column(
+        UUID(as_uuid=True),
+        nullable=False,
+        index=True
+    )
+    
+    source_id: Mapped[object] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("documents.id"),
+        nullable=False
+    )
+    
+    target_id: Mapped[object | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("documents.id"),
+        nullable=True
+    )
+    
+    target_key: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False
+    )
+    
+    link_type: Mapped[str] = mapped_column(
+        String(50),
+        default="wikilink"
+    )
+    
+    resolved_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+    
+    __table_args__ = (
+        UniqueConstraint(
+            "tenant_id",
+            "source_id",
+            "target_key",
+            name="uq_document_link"
+        ),
+    )
+
+
 DATABASE_URL = (
     "postgresql+psycopg://docucore:docucore"
     "@localhost:5432/docucore"
