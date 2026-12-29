@@ -133,6 +133,8 @@ class DocumentManager:
         self,
         tenant_id: UUID,
         document_type: str,
+        resolver = RelationshipResolver(session)
+        link_result = resolver.synchronize(document)
         data: dict,
         content: str = "",
         title: str = "",
