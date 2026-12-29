@@ -220,6 +220,55 @@ class OutboxRecord(Base):
     )
 
 
+class RelationshipRecord(Base):
+
+    __tablename__ = "relationships"
+    
+    id: Mapped[object] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid4
+    )
+    
+    tenant_id: Mapped[object] = mapped_column(
+        UUID(as_uuid=True),
+        nullable=False,
+        index=True
+    )
+    
+    source_id: Mapped[object] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("documents.id"),
+        nullable=False
+    )
+    
+    target_id: Mapped[object] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("documents.id"),
+        nullable=False
+    )
+    
+    relationship_type: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False
+    )
+    
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utcnow,
+        nullable=False
+    )
+    
+    __table_args__ = (
+        UniqueConstraint(
+            "tenant_id",
+            "source_id",
+            "target_id",
+            "relationship_type",
+            name="uq_relationship"
+        )
+    )
+
 DATABASE_URL = (
     "postgresql+psycopg://docucore:docucore"
     "@localhost:5432/docucore"
