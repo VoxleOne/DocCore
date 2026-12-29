@@ -17,6 +17,9 @@ from docucore.documents.serializer import (
     serialize_document
 )
 
+from docucore.relationships.resolver import (
+    RelationshipResolver
+)
 
 class DocumentError(Exception):
     pass
